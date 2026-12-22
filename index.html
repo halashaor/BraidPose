@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BraidPose: Accurate and Efficient High-Resolution Human Pose Estimation</title>
+  <meta name="description" content="BraidPose improves feature fusion, coordinate readout and training supervision of HRNet at almost the same inference cost.">
+  <link rel="stylesheet" href="static/css/style.css">
+</head>
+<body>
+
+<header class="hero">
+  <h1 class="title"><span class="name">BraidPose</span>: Accurate and Efficient High-Resolution Human Pose Estimation</h1>
+  <p class="authors">
+    <span>Yixiang Ding</span> <span>Yuxuan Chen</span> <span>Pengliang Liu</span> <span>Guangbao Zhou<sup>*</sup></span> <span>Zhong Xiang<sup>*</sup></span>
+  </p>
+  <p class="affil">School of Mechanical Engineering, Zhejiang Sci-Tech University, Hangzhou, China<br><sup>*</sup>Corresponding authors</p>
+  <nav class="links"><span class="btn">Paper (coming soon)</span> <span class="btn">Code (coming soon)</span></nav>
+</header>
+
+<main>
+
+<section class="teaser">
+  <video muted loop playsinline preload="none" poster="static/images/posters/teaser.jpg" data-src="static/videos/teaser.mp4"></video>
+  <p class="note">Whole-body pose with 133 keypoints per person, HRNet-W48 (left) and <b>BraidPose-W48</b> (right). Both models
+    receive the same person boxes. Every frame is processed independently, without tracking or temporal smoothing.</p>
+  <div class="stats">
+    <div><b>76.84 AP</b><small>BraidPose-W48 on COCO val2017, trained on COCO only</small></div>
+    <div><b>+1.38 AP</b><small>W32 over HRNet-W32, less than 3% extra batch-1 latency</small></div>
+    <div><b>66.47 AP</b><small>BraidPose-W48 on COCO-WholeBody, HRNet-W48: 57.9</small></div>
+  </div>
+</section>
+
+<section>
+  <h2>HRNet and BraidPose on the same video</h2>
+  <p class="lead">Drag the slider: HRNet-W48 on the left of the bar, BraidPose-W48 on the right.</p>
+  <div class="tabs" id="cmp-tabs">
+    <button class="on" data-src="static/videos/face.mp4">Face close-up</button>
+    <button data-src="static/videos/stage.mp4">Stage dance</button>
+    <button data-src="static/videos/whitehouse.mp4">Modern dance</button>
+  </div>
+  <div class="vcompare" id="cmp" data-src="static/videos/face.mp4">
+    <canvas width="480" height="480"></canvas>
+    <span class="tag l">HRNet-W48</span><span class="tag r">BraidPose-W48</span>
+  </div>
+  <p class="note">Footage: &ldquo;(すぅたろ) ご当地アイドルPARK ! 11-3 個別ダイジェスト&rdquo; by ご当地アイドルPARK ! 公式チャンネル,
+    <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>; &ldquo;Alvin Ailey American Dance Theater Performs at the
+    White House&rdquo; by The Biden White House, public domain. Both via Wikimedia Commons; excerpts, cropped, with predictions overlaid.</p>
+</section>
+
+<section>
+  <h2>What BraidFuse learns</h2>
+  <p class="lead">BraidFuse weights each resolution source at every position, and the weights follow the pose of the person.</p>
+  <div class="fusion" id="fusion">
+    <figure><div class="cell"><img class="photo" alt="Input crop"></div><figcaption>Input</figcaption></figure>
+    <figure><div class="cell"><img class="photo" alt=""><img class="map" data-s="4" alt="Correction of the stride-4 source"></div><figcaption>Stride 4 (self)</figcaption></figure>
+    <figure><div class="cell"><img class="photo" alt=""><img class="map" data-s="8" alt="Correction of the stride-8 source"></div><figcaption>Stride 8</figcaption></figure>
+    <figure><div class="cell"><img class="photo" alt=""><img class="map" data-s="16" alt="Correction of the stride-16 source"></div><figcaption>Stride 16</figcaption></figure>
+    <figure><div class="cell"><img class="photo" alt=""><img class="map" data-s="32" alt="Correction of the stride-32 source"></div><figcaption>Stride 32</figcaption></figure>
+  </div>
+  <div class="bar"><span>less weight</span><img src="static/images/fusion/bar.png" alt=""><span>more weight</span></div>
+  <div class="thumbs" id="thumbs"></div>
+  <p class="note">Spatial correction of each source in the last fusion node of BraidPose-W32, minus the prior shared by all persons
+    (COCO val2017). Filled dots are visible keypoints, open dots occluded ones.</p>
+</section>
+
+<section>
+  <h2>Quantitative results</h2>
+  <div class="tabs" data-panes>
+    <button class="on" data-pane="t-coco">COCO</button>
+    <button data-pane="t-cost">Inference cost</button>
+    <button data-pane="t-transfer">Other datasets</button>
+  </div>
+  <div class="pane on" id="t-coco">
+    <table>
+      <thead><tr><th>Method</th><th>Pose data</th><th>Params</th><th>GFLOPs</th><th>AP</th></tr></thead>
+      <tbody>
+        <tr><td>SHaRPose-Small</td><td>COCO</td><td>28.4M</td><td>4.9</td><td>74.2</td></tr>
+        <tr><td>HGFormer-S</td><td>COCO</td><td>32.6M</td><td>6.0</td><td>74.8</td></tr>
+        <tr><td>ViTPose-B</td><td>COCO</td><td>86M</td><td>17.1</td><td>75.8</td></tr>
+        <tr><td>HRPVT-L</td><td>COCO</td><td>25.1M</td><td>5.4</td><td>75.2</td></tr>
+        <tr><td>HRVMamba-S</td><td>COCO</td><td>8.0M</td><td>3.3</td><td>74.6</td></tr>
+        <tr><td>HRVMamba-B</td><td>COCO</td><td>47.1M</td><td>14.2</td><td>76.5</td></tr>
+        <tr><td>RTMPose-l</td><td>AIC+COCO &rarr; COCO</td><td>27.7M</td><td>4.16</td><td>75.8</td></tr>
+        <tr><td>RTMPose-l</td><td>AIC+COCO &rarr; AIC+COCO</td><td>27.7M</td><td>4.16</td><td>76.5</td></tr>
+        <tr><td>ViTPose++-B</td><td>Six datasets</td><td>86M</td><td>17.1</td><td>77.0</td></tr>
+        <tr><td>HRNet-W32</td><td>COCO</td><td>28.5M</td><td>7.7</td><td>74.9</td></tr>
+        <tr><td>HRNet-W48</td><td>COCO</td><td>63.6M</td><td>15.8</td><td>75.6</td></tr>
+        <tr class="ours"><td>BraidPose-W18</td><td>COCO</td><td>9.6M</td><td>3.3</td><td>74.46</td></tr>
+        <tr class="ours"><td>BraidPose-W32</td><td>COCO</td><td>28.8M</td><td>7.8</td><td>76.28</td></tr>
+        <tr class="ours"><td>BraidPose-W32 + self-distillation</td><td>COCO</td><td>28.8M</td><td>7.8</td><td>76.64</td></tr>
+        <tr class="ours"><td>BraidPose-W48</td><td>COCO</td><td>63.9M</td><td>15.9</td><td>76.84</td></tr>
+      </tbody>
+    </table>
+    <p class="note">COCO val2017, 256&times;192 input. Self-distillation is trained for 420 epochs; mean over three seeds.</p>
+    <img class="medium" src="static/images/accuracy_params.png" alt="AP versus parameters on COCO val2017" loading="lazy">
+  </div>
+  <div class="pane" id="t-cost">
+    <table>
+      <thead><tr><th>Model</th><th>Params (M)</th><th>GFLOPs</th><th>Batch 1 (ms)</th><th>Batch 32 (ms)</th></tr></thead>
+      <tbody>
+        <tr><td>HRNet-W18</td><td>9.30</td><td>3.20</td><td>4.926</td><td>10.107</td></tr>
+        <tr class="ours"><td>BraidPose-W18</td><td>9.56</td><td>3.25</td><td>5.101</td><td>10.549</td></tr>
+        <tr><td>HRNet-W32</td><td>28.51</td><td>7.66</td><td>9.384</td><td>13.870</td></tr>
+        <tr class="ours"><td>BraidPose-W32</td><td>28.78</td><td>7.75</td><td>9.642</td><td>14.514</td></tr>
+        <tr><td>HRNet-W48</td><td>63.56</td><td>15.71</td><td>13.459</td><td>21.039</td></tr>
+        <tr class="ours"><td>BraidPose-W48</td><td>63.84</td><td>15.85</td><td>13.765</td><td>21.479</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Backbone and head on one RTX 5090, FP32. Batch-32 latency is for the whole batch.</p>
+  </div>
+  <div class="pane" id="t-transfer">
+    <table>
+      <thead><tr><th>Dataset (metric)</th><th>HRNet-W32</th><th>BraidPose-W32</th><th>HRNet-W48</th><th>BraidPose-W48</th></tr></thead>
+      <tbody>
+        <tr><td>COCO-WholeBody val (AP)</td><td>53.6</td><td><b>65.08</b></td><td>57.9</td><td><b>66.47</b></td></tr>
+        <tr><td>CrowdPose test (AP)</td><td>67.5</td><td><b>72.24</b></td><td>&ndash;</td><td><b>72.48</b></td></tr>
+        <tr><td>MPII val (PCKh@0.5)</td><td>90.3</td><td><b>91.98</b></td><td>&ndash;</td><td>&ndash;</td></tr>
+      </tbody>
+    </table>
+    <p class="note">BraidPose models start from COCO training. The CrowdPose models add pose-conditioned refinement, Limb-Paste
+      augmentation and self-distillation; direct fine-tuning of W32 reaches 70.75 AP.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Results on images</h2>
+  <img src="static/images/qualitative.jpg" alt="Predictions of the W32 models on COCO, MPII, COCO-WholeBody and CrowdPose" loading="lazy">
+</section>
+
+</main>
+
+<footer>The paper is under review; the paper and code will be released after publication.<br>
+  Dataset images belong to their respective owners (COCO, MPII, COCO-WholeBody, CrowdPose).</footer>
+
+<script src="static/js/main.js"></script>
+</body>
+</html>
